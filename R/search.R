@@ -367,7 +367,11 @@ search_records <-
     res
   }
 
-#' Search all databases & bind the results
+#' Search across databases for records of biological datasets
+#' 
+#' @param query A character string representing the query to be parsed and executed.
+#' @param databases A character vector specifying the database(s) to be searched. Default is `c("Zenodo", "GEO", "ImmPort")`.
+#' @param immport_vocab A named list representing the ImmPort vocabulary for mapping. Specified by default.
 #'
 search_all <-
   function(
