@@ -4,7 +4,7 @@ Version: 0.0.0.9000
 Authors@R: 
     person("David", "Novak", , "davidnov@usc.edu", role = c("aut", "cre"))
 Description: Allows a systematic review of relevant freely accessible biological datasets deposited in Zenodo, GEO, and ImmPort.
-Depends: tidyverse, httr2
+Depends: tidyverse (>= 2.0.0), httr2
 License: Apache License (>= 2)
 Config/roxygen2/version: 8.1.1
 Encoding: UTF-8
