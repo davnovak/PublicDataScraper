@@ -176,7 +176,7 @@ simplify_query <-
     args <- node$args %>%
       map(simplify_query) %>%
       map(function(a) if (a$type==node$type) a$args else list(a)) %>%
-      list_flatten()
+      purrr::list_flatten()
     absorbing <- if (is_and) 'false' else 'true'
     neutral <- if (is_and) 'true' else 'false'
     if (any(map_chr(args, 'type')==absorbing)) {
