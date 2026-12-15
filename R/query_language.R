@@ -18,7 +18,7 @@
 #' 'filetype', 'date' & 'number' (the last two accept ranges only).
 field_map <-
   function() {
-    tribble(
+    out <- tribble(
       ~'Field', ~'Kind', ~'Local', ~'Zenodo', ~'GEO', ~'ImmPort',
       'any', 'text', NA, 'ANY', 'ANY', 'ANY',
       'title', 'text', 'Title', 'metadata.title', 'TITL', 'ANY',
@@ -38,6 +38,14 @@ field_map <-
       'date', 'date', 'PubDate', 'metadata.publication_date', 'PDAT', NA,
       'n_samples', 'number', 'NSamples', NA, 'NSAM', NA
     )
+    out$OSF <- c('ANY', 'title', 'description', 'ANY', 'ANY', 'ANY',
+      'ANY', 'ANY', 'ANY', NA, NA, NA, NA)
+    out$Figshare <- c('ANY', 'title', 'description', 'ANY', 'authors',
+      'ANY', 'ANY', 'ANY', 'ANY', NA, NA, 'posted_date', NA)
+    out$BioStudies <- c('ANY', 'title', 'ANY', 'ANY', 'author', 'ANY',
+      'ANY', 'ANY', 'accession', NA, NA, 'release_date', NA)
+    out$ArrayExpress <- out$BioStudies
+    out
 }
 
 field_info <-
@@ -194,7 +202,7 @@ simplify_query <-
 #'   word        single term; `*` & `?` are wildcards
 #'   "a phrase"  exact phrase
 #'   field:term, field:"phrase", field:(sub-query)  restrict to a field
-#'   field:[from TO to]  inclusive range for date/number fields; `*` = open
+#'   `field:[from TO to]` inclusive range for date/number fields; `*` = open
 #'   AND, OR, NOT (upper case), parentheses
 #' Fields are listed in `field_map()`.
 #'
@@ -588,19 +596,24 @@ compile_immport <-
 #' Compile a parsed query for one database
 #'
 #' @param ast output of `parse_query()`
-#' @param database 'Zenodo', 'GEO' or 'ImmPort'
+#' @param database Zenodo, GEO, ImmPort, OSF, Figshare, BioStudies, or ArrayExpress.
 #' @param geo_entry_type Entrez entry type added for GEO unless the query
 #'   sets record_type ('gse' = Series)
 #' @param immport_vocab named list of ImmPort facet vocabularies, from
 #'   `fetch_immport_vocab()`; empty = no value mapping
-#' @return query string (Zenodo, GEO) or list of parameter sets (ImmPort),
+#' @return Native query string, list of parameters (OSF), or list of
+#'   parameter sets (ImmPort),
 #'   w/ attribute `local_only`: fields applied only by the local filter
 compile_query <-
   function(
-    ast, database = c('Zenodo', 'GEO', 'ImmPort'), geo_entry_type = 'gse',
+    ast, database = c('Zenodo', 'GEO', 'ImmPort', 'OSF', 'Figshare',
+      'BioStudies', 'ArrayExpress'), geo_entry_type = 'gse',
     immport_vocab = list()
   ) {
     database <- match.arg(database)
+    if (database %in% repository_databases()) {
+      return(compile_repository_query(ast, database))
+    }
     not_mode <- switch(
       database, 'Zenodo' = 'any', 'GEO' = 'in_and', 'ImmPort' = 'none'
     )
@@ -653,7 +666,7 @@ all_text <-
     # fun: all searchable text of each record, for 'any'-type matching
     cols <- c(
       'Title', 'Description', 'Keywords', 'AssayType', 'Organism',
-      'Creators', 'FileTypes', 'Accession', 'Doi', 'RecordType'
+      'Creators', 'FileTypes', 'Accession', 'Doi', 'RecordType', 'SearchText'
     )
     df[intersect(cols, names(df))] %>%
       mutate(across(everything(), function(x) coalesce(as.character(x), ''))) %>%
@@ -710,14 +723,19 @@ evaluate_query <-
 #'
 #' @param query query string
 #' @param immport_vocab output of `fetch_immport_vocab()`
+#' @param databases Databases whose translations should be shown.
 #' @return tibble: Database, NativeQuery, LocalOnly (fields enforced only
 #'   by the local filter); the parsed query is printed
 explain_query <-
-  function(query, immport_vocab = fetch_immport_vocab()) {
+  function(query, immport_vocab = NULL,
+    databases = c('Zenodo', 'GEO', 'ImmPort', 'OSF', 'Figshare', 'BioStudies')) {
     # ImmPort facets are skipped unless `immport_vocab` is given
     ast <- parse_query(query)
+    if ('ImmPort' %in% databases && is.null(immport_vocab)) {
+      immport_vocab <- fetch_immport_vocab()
+    }
     message('Parsed as: ', format_query(ast))
-    c('Zenodo', 'GEO', 'ImmPort') %>%
+    databases %>%
       map(function(db) {
         compiled <- tryCatch(
           compile_query(ast, db, immport_vocab = immport_vocab),
@@ -725,7 +743,10 @@ explain_query <-
             paste('ERROR:', conditionMessage(e)), 'local_only' = character()
           )
         )
-        native <- if (is.list(compiled)) {
+        native <- if (db == 'OSF' && is.list(compiled)) {
+          paste(names(compiled), unlist(compiled, use.names = FALSE),
+            sep = '=', collapse = '&')
+        } else if (is.list(compiled)) {
           map_chr(compiled, function(p) {
             paste(names(p), p, sep = '=', collapse = '&')
           }) %>%
@@ -741,4 +762,4 @@ explain_query <-
       }) %>%
       list_rbind()
   }
-  
+

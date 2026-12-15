@@ -6,17 +6,28 @@
 \usage{
 search_records(
   query,
-  database = c("Zenodo", "GEO", "ImmPort"),
+  database = c("Zenodo", "GEO", "ImmPort", "OSF", "Figshare", "BioStudies",
+    "ArrayExpress"),
   immport_vocab = NULL,
-  verbose = TRUE
+  verbose = TRUE,
+  max_records = 1000L,
+  include_files = FALSE
 )
 }
 \arguments{
 \item{query}{query string (see README or \code{field_map()}) or \code{parse_query()} output}
 
-\item{database}{'Zenodo', 'GEO' or 'ImmPort'}
+\item{database}{Zenodo, GEO, ImmPort, OSF, Figshare, BioStudies, or ArrayExpress.}
 
 \item{immport_vocab}{ImmPort facet vocabularies; fetched if NULL}
+
+\item{verbose}{Print progress messages.}
+
+\item{max_records}{Maximum records from each new repository (positive integer).
+Truncation emits a warning. Existing adapters retain their existing limits.}
+
+\item{include_files}{Include a Files list column for new repositories.
+File inventories are fetched automatically for file_type queries.}
 }
 \value{
 standardized tibble w/ \code{QueryMatch}: the exact query re-applied

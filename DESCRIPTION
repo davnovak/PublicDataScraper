@@ -3,8 +3,14 @@ Title: Rules-based Scraping of Databases for Publicly Accessible Biological Data
 Version: 0.0.0.9000
 Authors@R: 
     person("David", "Novak", , "davidnov@usc.edu", role = c("aut", "cre"))
-Description: Allows a systematic review of relevant freely accessible biological datasets deposited in Zenodo, GEO, and ImmPort.
+Description: Search publicly accessible biological datasets in Zenodo, GEO,
+    ImmPort, OSF, Figshare, and BioStudies including ArrayExpress using a common
+    query language. Retrieve native metadata, file inventories, and data files
+    from OSF, Figshare, and BioStudies.
 Depends: tidyverse (>= 2.0.0), httr2
+Imports: digest, dplyr, lubridate, magrittr, purrr, rlang, stringr, tibble, tidyr
+Suggests: testthat (>= 3.0.0), withr
+Config/testthat/edition: 3
 License: Apache License (>= 2)
 Config/roxygen2/version: 8.1.1
 Encoding: UTF-8

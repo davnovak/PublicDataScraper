@@ -4,12 +4,18 @@
 \alias{explain_query}
 \title{Show how a query is parsed & what each database receives}
 \usage{
-explain_query(query, immport_vocab = fetch_immport_vocab())
+explain_query(
+  query,
+  immport_vocab = NULL,
+  databases = c("Zenodo", "GEO", "ImmPort", "OSF", "Figshare", "BioStudies")
+)
 }
 \arguments{
 \item{query}{query string}
 
 \item{immport_vocab}{output of \code{fetch_immport_vocab()}}
+
+\item{databases}{Databases whose translations should be shown.}
 }
 \value{
 tibble: Database, NativeQuery, LocalOnly (fields enforced only

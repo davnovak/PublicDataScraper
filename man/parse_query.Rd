@@ -17,7 +17,7 @@ Grammar (precedence NOT > AND > OR; adjacent terms are ANDed):
 word        single term; \code{*} & \verb{?} are wildcards
 "a phrase"  exact phrase
 field:term, field:"phrase", field:(sub-query)  restrict to a field
-field:\link{from TO to}  inclusive range for date/number fields; \code{*} = open
+\verb{field:[from TO to]} inclusive range for date/number fields; \code{*} = open
 AND, OR, NOT (upper case), parentheses
 Fields are listed in \code{field_map()}.
 }
