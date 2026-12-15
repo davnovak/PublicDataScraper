@@ -6,7 +6,8 @@
 \usage{
 compile_query(
   ast,
-  database = c("Zenodo", "GEO", "ImmPort"),
+  database = c("Zenodo", "GEO", "ImmPort", "OSF", "Figshare", "BioStudies",
+    "ArrayExpress"),
   geo_entry_type = "gse",
   immport_vocab = list()
 )
@@ -14,7 +15,7 @@ compile_query(
 \arguments{
 \item{ast}{output of \code{parse_query()}}
 
-\item{database}{'Zenodo', 'GEO' or 'ImmPort'}
+\item{database}{Zenodo, GEO, ImmPort, OSF, Figshare, BioStudies, or ArrayExpress.}
 
 \item{geo_entry_type}{Entrez entry type added for GEO unless the query
 sets record_type ('gse' = Series)}
@@ -23,7 +24,8 @@ sets record_type ('gse' = Series)}
 \code{fetch_immport_vocab()}; empty = no value mapping}
 }
 \value{
-query string (Zenodo, GEO) or list of parameter sets (ImmPort),
+Native query string, list of parameters (OSF), or list of
+parameter sets (ImmPort),
 w/ attribute \code{local_only}: fields applied only by the local filter
 }
 \description{

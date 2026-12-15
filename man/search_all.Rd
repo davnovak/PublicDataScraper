@@ -6,17 +6,28 @@
 \usage{
 search_all(
   query,
-  databases = c("Zenodo", "GEO", "ImmPort"),
-  immport_vocab = fetch_immport_vocab(),
-  verbose = TRUE
+  databases = c("Zenodo", "GEO", "ImmPort", "OSF", "Figshare", "BioStudies"),
+  immport_vocab = NULL,
+  verbose = TRUE,
+  max_records = 1000L,
+  include_files = FALSE
 )
 }
 \arguments{
 \item{query}{A character string representing the query to be parsed and executed.}
 
-\item{databases}{A character vector specifying the database(s) to be searched. Default is \code{c("Zenodo", "GEO", "ImmPort")}.}
+\item{databases}{Databases to search. ArrayExpress is a subset of BioStudies;
+normally select one of these, rather than both.}
 
 \item{immport_vocab}{A named list representing the ImmPort vocabulary for mapping. Specified by default.}
+
+\item{verbose}{Print progress messages.}
+
+\item{max_records}{Maximum records from each new repository (positive integer).
+Truncation emits a warning. Existing adapters retain their existing limits.}
+
+\item{include_files}{Include a Files list column for new repositories.
+File inventories are fetched automatically for file_type queries.}
 }
 \description{
 Search across databases for records of biological datasets

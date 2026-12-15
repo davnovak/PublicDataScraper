@@ -321,15 +321,21 @@ desc_immport <-
 #' Search one database with a query in the common query language
 #' 
 #' @param query query string (see README or `field_map()`) or `parse_query()` output
-#' @param database 'Zenodo', 'GEO' or 'ImmPort'
+#' @param database Zenodo, GEO, ImmPort, OSF, Figshare, BioStudies, or ArrayExpress.
 #' @param immport_vocab ImmPort facet vocabularies; fetched if NULL
+#' @param max_records Maximum records from each new repository (positive integer).
+#'   Truncation emits a warning. Existing adapters retain their existing limits.
+#' @param include_files Include a Files list column for new repositories.
+#'   File inventories are fetched automatically for file_type queries.
+#' @param verbose Print progress messages.
 #' @return standardized tibble w/ `QueryMatch`: the exact query re-applied
 #'   locally (TRUE/FALSE, NA = metadata missing). Attributes: `query`,
 #'   `native_query`, `local_only` (fields enforced only locally)
 search_records <-
   function(
-    query, database = c('Zenodo', 'GEO', 'ImmPort'), immport_vocab = NULL,
-    verbose = TRUE
+    query, database = c('Zenodo', 'GEO', 'ImmPort', 'OSF', 'Figshare',
+      'BioStudies', 'ArrayExpress'), immport_vocab = NULL,
+    verbose = TRUE, max_records = 1000L, include_files = FALSE
   ) {
     database <- match.arg(database)
     ast <- if (is.character(query)) parse_query(query) else query
@@ -346,7 +352,9 @@ search_records <-
         paste(local_only, collapse = ', ')
       )
     }
-    raw <- switch(
+    raw <- if (database %in% repository_databases()) {
+      search_repository(ast, native, database, max_records, include_files, verbose)
+    } else switch(
       database,
       'Zenodo' = desc_zenodo(fetch_zenodo(native, verbose = verbose)),
       'GEO' = native %>%
@@ -358,25 +366,32 @@ search_records <-
         list_c() %>%
         desc_immport()
     )
-    res <- raw %>%
-      standardize_summary(database) %>%
-      mutate('QueryMatch' = evaluate_query(ast, .))
+    files <- raw[['Files']]
+    res <- standardize_summary(raw, database)
+    if (database %in% repository_databases()) res$SearchText <- raw[['SearchText']]
+    res$QueryMatch <- evaluate_query(ast, res)
+    if (include_files && database %in% repository_databases()) res$Files <- files
     attributes(res)$`query` <- format_query(ast)
     attributes(res)$`native_query` <- native
     attributes(res)$`local_only` <- local_only
+    if (database %in% repository_databases()) {
+      attr(res, 'unavailable_records') <- attr(raw, 'unavailable_records')
+    }
     res
   }
 
 #' Search across databases for records of biological datasets
 #' 
 #' @param query A character string representing the query to be parsed and executed.
-#' @param databases A character vector specifying the database(s) to be searched. Default is `c("Zenodo", "GEO", "ImmPort")`.
+#' @param databases Databases to search. ArrayExpress is a subset of BioStudies;
+#'   normally select one of these, rather than both.
 #' @param immport_vocab A named list representing the ImmPort vocabulary for mapping. Specified by default.
+#' @inheritParams search_records
 #'
 search_all <-
   function(
-    query, databases = c('Zenodo', 'GEO', 'ImmPort'), immport_vocab = fetch_immport_vocab(),
-    verbose = TRUE
+    query, databases = c('Zenodo', 'GEO', 'ImmPort', 'OSF', 'Figshare', 'BioStudies'),
+    immport_vocab = NULL, verbose = TRUE, max_records = 1000L, include_files = FALSE
   ) {
     ast <- parse_query(query)
     vocab <- if ('ImmPort'%in%databases && is.null(immport_vocab)) {
@@ -387,7 +402,8 @@ search_all <-
     databases %>%
       map(function(db) {
         tryCatch(
-          search_records(ast, db, immport_vocab = vocab, verbose = verbose),
+          search_records(ast, db, immport_vocab = vocab, verbose = verbose,
+            max_records = max_records, include_files = include_files),
           error = function(e) {
             warning(db, ' skipped: ', conditionMessage(e), call. = FALSE)
             NULL
